@@ -40,14 +40,15 @@ async def chat_endpoint(request: schemas.ChatRequest):
         # Convert interaction data if present
         interaction_response = None
         if result["interaction"]:
+            from datetime import datetime
             interaction_response = schemas.HCPInteractionResponse(
-                id=0,  # Will be set by database
+                id=0,
                 hcp_name=result["interaction"].get("hcp_name", ""),
                 interaction_type=result["interaction"].get("interaction_type", ""),
                 notes=result["interaction"].get("notes", ""),
                 sentiment=result["interaction"].get("sentiment"),
                 follow_up=result["interaction"].get("follow_up"),
-                created_at=None,  # Will be set by database
+                created_at=datetime.utcnow(),
                 updated_at=None
             )
         

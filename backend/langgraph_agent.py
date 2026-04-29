@@ -17,6 +17,7 @@ load_dotenv()
 class AgentState(TypedDict):
     messages: Annotated[List, "messages"]
     extracted_data: dict
+    action: str
 
 def initialize_agent():
     """Initialize the LangGraph agent with Groq LLM and tools"""
@@ -130,28 +131,28 @@ def initialize_agent():
         
         if action == "log":
             # Log the interaction
-            result = log_interaction(
-                hcp_name=extracted.get("hcp_name", "Not specified"),
-                interaction_type=extracted.get("interaction_type", "general"),
-                notes=extracted.get("notes", ""),
-                sentiment=extracted.get("sentiment", ""),
-                follow_up=extracted.get("follow_up", "")
-            )
+            result = log_interaction.invoke({
+                "hcp_name": extracted.get("hcp_name", "Not specified"),
+                "interaction_type": extracted.get("interaction_type", "general"),
+                "notes": extracted.get("notes", ""),
+                "sentiment": extracted.get("sentiment", ""),
+                "follow_up": extracted.get("follow_up", "")
+            })
             
         elif action == "history":
             # Get HCP history
             hcp_name = extracted.get("hcp_name", "Not specified")
-            result = get_hcp_history(hcp_name)
+            result = get_hcp_history.invoke({"hcp_name": hcp_name})
             
         elif action == "suggest":
             # Suggest next action
             hcp_name = extracted.get("hcp_name", "Not specified")
-            result = suggest_next_action(hcp_name)
+            result = suggest_next_action.invoke({"hcp_name": hcp_name})
             
         elif action == "summarize":
             # Summarize interactions
             hcp_name = extracted.get("hcp_name", "Not specified")
-            result = summarize_interactions(hcp_name)
+            result = summarize_interactions.invoke({"hcp_name": hcp_name})
             
         elif action == "chat":
             # Just chat conversationally
@@ -187,9 +188,18 @@ def initialize_agent():
     
     return app
 
+# Initialize agent once at module load
+_agent = None
+
+def get_agent():
+    global _agent
+    if _agent is None:
+        _agent = initialize_agent()
+    return _agent
+
 def process_message(message: str) -> dict:
     """Process a user message through the agent"""
-    app = initialize_agent()
+    app = get_agent()
     
     initial_state = {
         "messages": [HumanMessage(content=message)],
